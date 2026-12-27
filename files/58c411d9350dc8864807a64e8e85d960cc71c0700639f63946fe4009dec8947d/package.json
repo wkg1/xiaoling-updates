@@ -1,0 +1,9 @@
+{
+  "name": "xiaoling-offline",
+  "productName": "小灵",
+  "version": "0.6.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "小灵 · 本地桌面助手，可选联网查询",
+  "main": "entry.cjs"
+}

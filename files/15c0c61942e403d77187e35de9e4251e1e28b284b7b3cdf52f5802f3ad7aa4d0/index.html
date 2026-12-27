@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<title>小灵 · 桌面助手</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./life.css">
+<link rel="stylesheet" href="./online.css">
+<script type="importmap">{"imports":{"three":"./libs/three/build/three.module.js","three/addons/":"./libs/three/examples/jsm/","@pixiv/three-vrm":"./libs/@pixiv/three-vrm/lib/three-vrm.module.js"}}</script>
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<div class="shell">
+ <aside>
+  <div id="stageHead"><div class="insignia"><i data-i="spark"></i></div>
+   <div><strong data-name>小灵</strong><span class="offline"><span class="led"></span><span id="netStatus">本机离线运行</span></span></div>
+  </div>
+  <div id="orbit"><b></b><b></b><b></b></div>
+  <div id="bubble">需要帮忙，随时叫我。</div>
+  <div id="plinth"></div>
+  <div id="figure" role="img" aria-label="大肥鱼桌宠 · 深深">
+   <div id="fish" hidden><img src="./pets/shenshen/idle.webp" alt="" draggable="false" decoding="async"></div>
+   <canvas id="rig" hidden></canvas>
+  </div>
+  <div id="petStatus"><span class="stateLight"></span><span id="stateText">正在准备</span></div>
+  <div id="petTools">
+   <button class="ico" id="micToggle" data-icon="micOff" title="开启语音唤醒" aria-label="语音唤醒"></button>
+   <button class="ico" id="voiceToggle" data-icon="volume" title="开关朗读" aria-label="开关朗读"></button>
+   <button class="ico" id="stop" data-icon="stop" title="停止生成和朗读 · Esc" aria-label="停止"></button>
+   <button class="ico" id="toggle" data-icon="expand" title="收起对话，仅保留角色" aria-label="展开或收起"></button>
+  </div>
+  <small id="micStatus">麦克风已关闭</small>
+  <button id="petDrag" title="拖动小灵" aria-label="拖动小灵">⠿</button>
+ </aside>
+ <main>
+  <header>
+   <nav><button class="active" data-tab="chat"><i data-i="bubble"></i>对话</button><button data-tab="memory"><i data-i="heart"></i>记忆</button><button data-tab="settings"><i data-i="sliders"></i>设置</button></nav>
+   <div class="end"><button class="ico" id="hide" data-icon="min" title="隐藏到托盘"></button><button class="ico" id="quit" data-icon="power" title="退出小灵并释放模型"></button></div>
+  </header>
+  <section id="chat" class="pane">
+   <div class="strip">
+    <button id="engine" title="查看本地模型"><span class="led wait"></span><span id="model">正在加载本地模型</span></button>
+    <div class="end">
+     <button id="online" role="switch" aria-checked="false" aria-label="联网查询" title="开启联网查询" disabled><i data-i="globe"></i>联网<span aria-hidden="true"></span></button>
+     <button class="ico" id="past" data-icon="clock" title="最近的对话"></button><button class="plain" id="new"><i data-i="plus"></i>新对话</button>
+    </div>
+   </div>
+   <div id="intro">
+    <div class="eyebrow"><span></span> 桌面助手 <span></span></div>
+    <h1>你好，我是<span data-name>小灵</span><em>。</em></h1>
+    <p id="welcome">可以直接打字，或打开麦克风叫我的名字。</p>
+    <div id="examples">
+     <button data-ask="帮我写一段 Python 代码，统计当前目录下各种类型的文件数量，保存为 count.py 并运行。"><i data-i="code"></i><b>写一段代码</b><span>按文件类型统计数量</span></button>
+     <button data-ask="生成文件清单"><i data-i="file"></i><b>生成清单</b><span>导出工作区文件列表</span></button>
+     <button data-offline data-ask="打开计算器"><i data-i="calc"></i><b>打开计算器</b><span>启动本机应用</span></button>
+     <button data-offline data-ask="帮我看看屏幕，简短描述你看到了什么。"><i data-i="screen"></i><b>看一下屏幕</b><span>确认后在本机分析</span></button>
+     <button data-online hidden data-ask="帮我查明天的天气"><i data-i="cloud"></i><b>查天气</b><span>按城市查看预报</span></button>
+     <button data-online hidden data-ask="今天有什么科技新闻？"><i data-i="globe"></i><b>看科技新闻</b><span>附发布时间与来源</span></button>
+    </div>
+   </div>
+   <div id="feed" hidden><div id="thread"></div><div id="busy" hidden><b></b><b></b><b></b><span>正在思考</span></div></div>
+   <div id="review" hidden>
+    <div class="strip"><strong id="action"></strong><button id="enlarge" class="ico" data-icon="expand" title="放大预览"></button></div>
+    <div id="stepResult"></div><pre id="detail"></pre>
+    <div id="picker" hidden><img id="shot" draggable="false" alt="本机主屏幕预览，单击可修改目标位置"><b hidden></b></div>
+    <div class="end"><small id="then"></small><button class="secondary" id="deny">取消</button><button class="solid" id="approve">确认执行</button></div>
+   </div>
+   <form id="compose">
+    <textarea id="message" rows="2" maxlength="4500" placeholder="把你的想法告诉我…" aria-label="消息"></textarea>
+    <div class="strip">
+     <div class="end"><button class="plain" type="button" data-folder="work" title="打开小灵可以处理的文件夹"><i data-i="folder"></i>工作区</button>
+     <button class="plain" id="guest" type="button" title="标明是谁在说这一句" hidden><i data-i="guest"></i>访客</button></div>
+     <div class="end"><button type="button" class="plain" id="dictate" aria-pressed="false" title="长语音听写，随时停顿。结束后在输入框核对并发送">长语音</button><button type="button" class="ico" id="talk" data-icon="mic" title="按一下说话"></button><button type="submit" id="send" class="ico solid" title="发送 · Shift + Enter 换行" data-icon="up"></button></div>
+    </div>
+   </form>
+  </section>
+  <section id="memory" class="pane scroller" hidden>
+   <div class="strip life-heading"><h2>记忆</h2><label class="life-switch">自动记忆<input id="autoMemory" type="checkbox" role="switch" aria-describedby="lifeHint"></label></div>
+   <p class="sub" id="lifeHint"></p>
+   <div class="memory-nav" role="group" aria-label="记忆类型">
+     <button data-life="recent" aria-pressed="true">最近七天</button>
+     <button data-life="traits" aria-pressed="false">长期印象</button>
+     <button data-life="people" aria-pressed="false">人物</button>
+     <button data-life="manual" aria-pressed="false">手动记忆</button>
+   </div>
+   <div id="automatic">
+    <div class="strip memory-tools"><input type="search" id="lifeQuery" aria-label="搜索自动记忆" placeholder="搜索人物或经历"><button id="allLife" class="plain">全部记录</button></div>
+    <p id="lifeSummary" role="status"></p>
+    <div id="lifeRows"></div>
+    <button class="secondary" id="lifeMore" hidden>显示更多</button>
+    <div class="strip memory-foot"><button id="memoryHelp" class="plain">记忆是怎样形成的？</button><button class="plain warn" id="clearLife">清空自动记忆</button></div>
+   </div>
+   <div id="manual" hidden>
+   <p class="sub">说“记住，我喜欢简短的回答”，或在这里添加。手动记忆不会自然淡忘。</p>
+   <form id="remember">
+    <textarea id="memo" required maxlength="420" placeholder="想让我记住什么？" rows="3" aria-label="记忆内容"></textarea>
+    <div class="strip"><span id="count"></span><div class="end"><button type="button" id="cancelEdit" class="plain" hidden>取消</button><button id="memSave" class="solid" type="submit">添加记忆</button></div></div>
+   </form>
+   <div class="strip"><input id="filter" placeholder="搜索手动记忆" aria-label="搜索手动记忆"><button class="plain" id="export"><i data-i="export"></i>导出手动记忆</button></div>
+   <div id="memoList"></div>
+   </div>
+  </section>
+  <section id="settings" class="pane scroller" hidden>
+   <h2>助手设置</h2>
+   <form id="prefs">
+    <div class="pair"><label>助手名字<input id="name" maxlength="18" required></label><label>怎么称呼你<input id="user" maxlength="28" placeholder="可不填"></label></div>
+    <label>性格与做事偏好<textarea rows="3" id="persona" maxlength="650"></textarea></label>
+    <div class="strip net-heading">
+     <h3>联网查询</h3>
+     <div class="end">
+      <button type="button" class="plain" id="testOnline" data-online hidden title="搜索“Python 官网”，在对话中查看结果"><i data-i="globe"></i>测试联网</button>
+      <label class="life-switch">允许查网<input type="checkbox" id="onlineSettings" role="switch" aria-describedby="onlineNote"></label>
+     </div>
+    </div>
+    <p class="sub" id="onlineNote">查询时会向相应网站发送公开关键词、链接或城市。模型、语音和记忆留在本机。开启联网后可接收版本提醒。<span data-online hidden>测试会搜索“Python 官网”，必要时读取官网介绍页。</span></p>
+    <div id="releaseBox">
+     <div class="strip"><h3>小灵更新 <span id="releaseVersion"></span></h3><button type="button" class="secondary" id="checkUpdate">检查更新</button></div>
+     <label class="life-switch">联网时提醒新版本<input type="checkbox" id="updateAlerts" role="switch" checked></label>
+     <p class="sub" id="releaseInfo" role="status">离线模式下不检查更新。</p>
+     <div id="releaseOffer" hidden>
+      <strong id="releaseTitle"></strong>
+      <p id="releaseNotes"></p>
+      <button class="solid" id="applyUpdate" type="button">下载更新</button>
+     </div>
+    </div>
+    <h3>电脑操作</h3>
+    <div class="line"><button class="secondary" type="button" id="pickRecycle"><i data-i="folder"></i>选择文件</button><button class="secondary" type="button" id="listUpgrades">查看可更新软件</button><button class="plain" type="button" id="getWinget">获取 WinGet</button></div>
+    <p class="sub">每次只将一个文件移入回收站，或通过 WinGet 更新一款软件。核对目标并点确认后才会执行。查软件更新需要联网。</p>
+    <h3>语音与唤醒</h3>
+    <div class="pair"><label>唤醒词<input id="wake" required maxlength="16"></label><label>对话方式<select id="mode"><option value="wake">叫名字唤醒</option><option value="continuous">连续听说</option><option value="manual">按一下说话</option></select></label></div>
+    <div class="pair"><label>本地音色<select id="voice"><option value="Lingyu">凌语</option><option value="Xiaoyu">小雨</option><option value="Yuewen">悦文</option><option value="Junhao">俊豪</option><option value="Zhiming">志明</option><option value="Weiguo">卫国</option><option value="system">Windows 系统语音</option></select></label>
+    <label>收音灵敏度<input id="sensitivity" type="range" min="0.2" max="0.85" step="0.01"></label></div>
+    <div class="line"><label><input type="checkbox" id="listen">打开麦克风</label><label><input type="checkbox" id="readAloud">语音朗读</label><button class="plain" type="button" id="sample"><i data-i="volume"></i>试听</button></div>
+    <p class="sub">唤醒后 30 秒内开口即可，长句会听到说完。需要长时间停顿时，点对话框里的“长语音”听写，结束后核对再发送。按 Esc 可停止。</p>
+    <h3>桌面角色</h3>
+    <div class="line looks"><button class="secondary" id="shenshen" type="button" aria-pressed="false">大肥鱼桌宠</button><button class="secondary" id="original" type="button" aria-pressed="false">小灵 3D</button><button class="secondary" type="button" id="import" aria-pressed="false">导入 VRM</button><label><input type="checkbox" id="top">保持置顶</label></div>
+    <p class="sub" id="credit">溟月原型由上善无形创作，鲸鱼娘由 ZipZipPipe 设计。动画来自 PC2005-cloud/dsh-pet 社区，遵循 CC BY-NC-SA 4.0，仅供非商业使用。</p>
+    <h3>记忆与隐私</h3>
+    <div class="strip"><label class="life-switch">自动记忆<input id="prefLife" type="checkbox" role="switch"></label><button class="plain" id="manageLife" type="button">管理记忆</button></div>
+    <p class="sub">只在本机记录新聊天中的经历、偏好和人物。开关立即生效。关闭后停用自动记录和回忆，保留已有资料与手动记忆。</p>
+    <h3>本机运行情况</h3>
+    <dl><dt>大语言模型</dt><dd id="modelInfo"></dd><dt>运行设备</dt><dd id="device"></dd><dt>语音</dt><dd>SenseVoice · MOSS / Windows</dd><dt>记忆</dt><dd>MiniLM · 本地 SQLite</dd><dt>工作区</dt><dd id="path"></dd></dl>
+    <p class="sub">需要助手读取或修改的文件放进工作区。录音和屏幕截图只在内存中处理。对话、偏好和记忆保存在本机。</p>
+    <div class="line"><button class="plain" data-folder="work" type="button">工作区</button><button class="plain" data-folder="backups" type="button">备份目录</button><button class="plain warn" id="clear" type="button">清空对话</button></div>
+    <div class="strip sticky"><span>小灵 <span id="footVersion">0.6.0</span> · AGPLv3 · 详见授权与来源</span><button class="solid" type="submit">保存设置</button></div>
+   </form>
+  </section>
+ </main>
+ <div id="toast" role="status" hidden></div>
+</div>
+<dialog id="dialog"><div class="strip"><h3 id="heading"></h3><button class="ico" id="close" data-icon="close" title="关闭"></button></div><div id="info"></div><div class="end"><button class="secondary" id="back">返回</button><button class="solid" id="ok" hidden>确认</button></div></dialog>
+</body>
+</html>
